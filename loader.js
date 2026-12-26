@@ -5,6 +5,7 @@
 (function(root){
 'use strict';
 const P=root.LL_PACK; if(!P) throw new Error('LL_PACK missing (data/ll_index.js)');
+const PACKV='?v=2.2.6';   // cache-bust for team packs, kept in step with index.html's asset version
 const STATS={index_ms:0,teams:{},native:typeof DecompressionStream==='function',fallback_used:0};
 const now=()=>(root.performance&&performance.now)?performance.now():Date.now();
 function bytes(b64){ const s=atob(b64), n=s.length, u=new Uint8Array(n); for(let i=0;i<n;i++) u[i]=s.charCodeAt(i); return u; }
@@ -40,7 +41,7 @@ const byKey=new Map(D.teams.map(t=>[t.key,t])); const LOADED=new Set(), PENDING=
 function attach(key,json,ms0){ const t=byKey.get(key); Object.assign(t,unpackTeam(json)); if(root.LLStatCorrections)root.LLStatCorrections.apply(t); LOADED.add(key); STATS.teams[key]=Math.round(now()-ms0); return t; }
 function blobFor(key){ return P.teams&&P.teams[key]; }
 function fetchScript(key){ return new Promise((res,rej)=>{ if(blobFor(key)) return res(blobFor(key)); WAIT.set(key,res);
-  const s=document.createElement('script'); s.src='data/teams/'+key+'.js'; s.onerror=()=>{ WAIT.delete(key); rej(new Error('could not load data/teams/'+key+'.js')); }; document.head.appendChild(s); }); }
+  const s=document.createElement('script'); s.src='data/teams/'+key+'.js'+PACKV; s.onerror=()=>{ WAIT.delete(key); rej(new Error('could not load data/teams/'+key+'.js')); }; document.head.appendChild(s); }); }
 const API={
   data:D, stats:STATS,
   loaded:key=>LOADED.has(key),

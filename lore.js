@@ -14,6 +14,7 @@ function gunzip(u){
   if(typeof DecompressionStream==='function'){ try{ const s=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip')); return new Response(s).text().catch(()=>utf8.decode(root.fflate.gunzipSync(u))); }catch(e){} }
   return new Promise((res,rej)=>{ try{ res(utf8.decode(root.fflate.gunzipSync(u))); }catch(e){ rej(e); } }); }
 const INL=root.LL_LORE_INLINE||null;
+const PACKV='?v=2.2.6';   // cache-bust for lore packs, kept in step with index.html's asset version
 function script(src,key){ return new Promise((res,rej)=>{ WAIT[key]=res; const s=document.createElement('script'); s.src=src; s.onerror=()=>{ delete WAIT[key]; rej(new Error('could not load '+src)); }; document.head.appendChild(s); }); }
 const Lore={
   put(key,b64){ BLOBS.teams[key]=b64; const w=WAIT[key]; if(w){ delete WAIT[key]; w(b64); } },
@@ -22,11 +23,11 @@ const Lore={
   get:key=>DATA[key]||null,
   ensure(key){ if(DATA[key]) return Promise.resolve(DATA[key]); if(PEND[key]) return PEND[key];
     const b=(INL&&INL.teams&&INL.teams[key])||BLOBS.teams[key];
-    const src=b?Promise.resolve(b):(INL?Promise.reject(new Error('offline build without lore data')):script('data/lore/'+key+'.js',key));
+    const src=b?Promise.resolve(b):(INL?Promise.reject(new Error('offline build without lore data')):script('data/lore/'+key+'.js'+PACKV,key));
     return PEND[key]=src.then(x=>gunzip(bytes(x))).then(j=>{ DATA[key]=prep(JSON.parse(j)); return DATA[key]; }).finally(()=>{ delete PEND[key]; }); },
   ensureIndex(){ if(INDEX) return Promise.resolve(INDEX); if(INDEXP) return INDEXP;
     const b=(INL&&INL.index)||BLOBS.index;
-    const src=b?Promise.resolve(b):(INL?Promise.reject(new Error('offline build without lore data')):script('data/lore/_history.js','_history'));
+    const src=b?Promise.resolve(b):(INL?Promise.reject(new Error('offline build without lore data')):script('data/lore/_history.js'+PACKV,'_history'));
     return INDEXP=src.then(x=>gunzip(bytes(x))).then(j=>{ INDEX=JSON.parse(j); return INDEX; }).finally(()=>{ INDEXP=null; }); },
   hasInline:()=>!!INL,
 };
